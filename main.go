@@ -32,7 +32,7 @@ const (
 	configFileName                   = "config.json"
 )
 
-var version = "v1.0.0"
+var version = "v1.0.1"
 
 // FileInfo 文件信息结构
 type FileInfo struct {
