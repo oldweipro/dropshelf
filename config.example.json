@@ -1,0 +1,5 @@
+{
+  "listen_addr": ":8000",
+  "storage_dir": "D:/fileio-storage",
+  "remote_download_timeout_minutes": 60
+}

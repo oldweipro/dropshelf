@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件传输中心</title>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+    <div class="app-shell">
+        <div class="toast" id="flash" hidden></div>
+
+        <header class="card hero">
+            <div class="hero-copy">
+                <div class="eyebrow">FILE TRANSFER</div>
+                <h1>文件传输中心</h1>
+                <p>局域网高速上传图片或整个文件夹，并支持服务端直接拉取远程文件。</p>
+            </div>
+            <div class="hero-actions">
+                <button class="button button-primary" type="button" onclick="showUpload()">上传文件</button>
+                <button class="button button-secondary" type="button" onclick="showFolderUpload()">上传文件夹</button>
+                <button class="button button-secondary" type="button" onclick="showRemoteDownloadModal()">远程下载</button>
+                <button class="button button-secondary" type="button" onclick="showMkdirModal()">新建文件夹</button>
+                <button class="button button-ghost" type="button" onclick="showConfigModal()">配置</button>
+            </div>
+        </header>
+
+        <section class="card workspace-card">
+            <div class="workspace-nav">
+                <div class="selection-label">当前位置</div>
+                <div class="workspace-toolbar">
+                    <button class="button button-ghost button-icon-only" id="backButton" type="button" onclick="goBack()" aria-label="返回上级" title="返回上级">
+                        <span class="button-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg>
+                        </span>
+                    </button>
+                    <button class="button button-ghost" id="rootButton" type="button" onclick="navigateTo('/')">
+                        <span class="button-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg>
+                        </span>
+                        <span>根目录</span>
+                    </button>
+                    <div class="breadcrumb" id="breadcrumb"></div>
+                    <button class="button button-ghost button-icon-only" id="refreshButton" type="button" onclick="refreshCurrentPath()" aria-label="刷新当前目录" title="刷新当前目录">
+                        <span class="button-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>
+                        </span>
+                    </button>
+                </div>
+            </div>
+            <div class="workspace-selection">
+                <div class="selection-meta">
+                    <div class="selection-summary" id="selectionSummary">未选择任何项目，可单击选中，双击文件夹进入。</div>
+                    <div class="selection-status" id="listBusyText" hidden>正在加载...</div>
+                </div>
+                <div class="selection-actions">
+                    <button class="button button-secondary selection-button selection-button-hidden" id="downloadButton" type="button" onclick="downloadSelected()" disabled aria-hidden="true" tabindex="-1">下载文件</button>
+                    <button class="button button-danger selection-button selection-button-hidden" id="deleteButton" type="button" onclick="deleteSelected()" disabled aria-hidden="true" tabindex="-1">删除选中项</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="card file-card">
+            <div class="file-card-header">
+                <div>
+                    <div class="panel-title">文件列表</div>
+                    <div class="panel-description" id="fileCount">0 个项目</div>
+                </div>
+            </div>
+
+            <div class="file-table">
+                <div class="file-table-head">
+                    <div>名称</div>
+                    <div>类型</div>
+                    <div>大小</div>
+                    <div>时间</div>
+                    <div>操作</div>
+                </div>
+                <div class="file-table-body" id="fileList"></div>
+                <div class="empty-state" id="emptyState" hidden>
+                    <div class="empty-title">当前目录为空</div>
+                    <div class="empty-description">可以上传图片、整个文件夹，或者通过远程下载把文件直接拉到这里。</div>
+                </div>
+            </div>
+            <div class="file-card-overlay" id="fileCardOverlay" hidden>
+                <div class="overlay-spinner" aria-hidden="true"></div>
+                <div class="overlay-text" id="fileCardOverlayText">正在加载...</div>
+            </div>
+        </section>
+
+        <section class="card transfer-card" id="transferCard" hidden>
+            <div class="panel-header">
+                <div>
+                    <div class="panel-title">传输面板</div>
+                    <div class="panel-description">上传和远程下载都会在这里显示实时状态。</div>
+                </div>
+            </div>
+            <div class="transfer-grid">
+                <div class="transfer-panel" id="uploadPanel" hidden>
+                    <div class="transfer-title-row">
+                        <span class="panel-title">上传进度</span>
+                        <span class="status-badge" id="uploadStatusBadge">准备中</span>
+                    </div>
+                    <div class="transfer-main" id="uploadTitle">等待上传</div>
+                    <div class="transfer-subtitle" id="uploadMeta">请选择文件或文件夹。</div>
+                    <div class="progress">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="transfer-stats">
+                        <span id="uploadPercent">0%</span>
+                        <span id="uploadSpeed">0 B/s</span>
+                        <span id="uploadRemaining">剩余 0 B</span>
+                        <span id="uploadEta">预计 --</span>
+                    </div>
+                    <div class="transfer-subtitle" id="uploadHint">高速模式：并发直传</div>
+                    <div class="failure-note" id="uploadFailures" hidden></div>
+                </div>
+
+                <div class="transfer-panel" id="remotePanel" hidden>
+                    <div class="transfer-title-row">
+                        <span class="panel-title">远程下载任务</span>
+                        <span class="status-badge" id="remoteStatusBadge">空闲</span>
+                    </div>
+                    <div class="task-list" id="remoteTaskList"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="dialog-backdrop" id="mkdirDialog" hidden onclick="handleBackdropClick(event, 'mkdirDialog')">
+        <div class="dialog" role="dialog" aria-modal="true">
+            <div class="dialog-header">
+                <h2>新建文件夹</h2>
+                <p>在当前目录下创建一个新文件夹。</p>
+            </div>
+            <div class="dialog-body">
+                <label class="field">
+                    <span>文件夹名称</span>
+                    <input class="input" id="folderName" type="text" placeholder="例如：2026-图片归档">
+                </label>
+            </div>
+            <div class="dialog-footer">
+                <button class="button button-ghost" type="button" onclick="closeDialog('mkdirDialog')">取消</button>
+                <button class="button button-primary" type="button" onclick="mkdir()">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dialog-backdrop" id="remoteDownloadDialog" hidden onclick="handleBackdropClick(event, 'remoteDownloadDialog')">
+        <div class="dialog" role="dialog" aria-modal="true">
+            <div class="dialog-header">
+                <h2>远程下载</h2>
+                <p>让服务端直接从 URL 拉取文件到当前目录，不占用浏览器上传带宽。</p>
+            </div>
+            <div class="dialog-body">
+                <label class="field">
+                    <span>下载地址</span>
+                    <input class="input" id="remoteUrl" type="url" placeholder="https://example.com/image.zip">
+                </label>
+                <label class="field">
+                    <span>保存文件名</span>
+                    <input class="input" id="remoteName" type="text" placeholder="可选，不填则自动从 URL 推断">
+                </label>
+            </div>
+            <div class="dialog-footer">
+                <button class="button button-ghost" type="button" onclick="closeDialog('remoteDownloadDialog')">取消</button>
+                <button class="button button-primary" type="button" onclick="startRemoteDownload()">开始下载</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dialog-backdrop" id="configDialog" hidden onclick="handleBackdropClick(event, 'configDialog')">
+        <div class="dialog dialog-wide" role="dialog" aria-modal="true">
+            <div class="dialog-header">
+                <h2>配置与访问信息</h2>
+                <p>这里集中查看访问入口、当前运行配置和文件保存目录。</p>
+            </div>
+            <div class="dialog-body">
+                <section class="top-grid top-grid-dialog">
+                    <div class="card panel">
+                        <div class="panel-header">
+                            <div>
+                                <div class="panel-title">访问入口</div>
+                                <div class="panel-description">同一局域网的另一台电脑打开下面任意地址即可进入上传页。</div>
+                            </div>
+                        </div>
+                        <div class="address-list" id="serverLinks"></div>
+                    </div>
+
+                    <div class="card panel">
+                        <div class="panel-header">
+                            <div>
+                                <div class="panel-title">运行配置</div>
+                                <div class="panel-description">程序启动时读取配置文件，并将文件保存到配置中的目录。</div>
+                            </div>
+                        </div>
+                        <div class="meta-grid">
+                            <div class="meta-item">
+                                <span>监听地址</span>
+                                <strong id="listenAddrValue">-</strong>
+                            </div>
+                            <div class="meta-item">
+                                <span>存储目录</span>
+                                <strong id="baseDirValue">-</strong>
+                            </div>
+                            <div class="meta-item">
+                                <span>配置文件</span>
+                                <strong id="configPathValue">未找到</strong>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="dialog-footer">
+                <button class="button button-primary" type="button" onclick="closeDialog('configDialog')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dialog-backdrop" id="previewDialog" hidden onclick="handleBackdropClick(event, 'previewDialog')">
+        <div class="dialog dialog-wide preview-dialog" role="dialog" aria-modal="true">
+            <div class="dialog-header">
+                <h2 id="previewTitle">文件预览</h2>
+                <p id="previewMeta">支持图片、视频、音频、PDF 和常见文本文件预览。</p>
+            </div>
+            <div class="dialog-body preview-body">
+                <div class="preview-frame" id="previewFrame">
+                    <div class="preview-placeholder">请选择一个支持预览的文件。</div>
+                </div>
+            </div>
+            <div class="dialog-footer">
+                <button class="button button-secondary" id="previewDownloadButton" type="button" onclick="downloadPreviewedFile()" disabled>下载文件</button>
+                <button class="button button-primary" type="button" onclick="closeDialog('previewDialog')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <input id="fileInput" type="file" multiple hidden onchange="queueUpload(this.files)">
+    <input id="folderInput" type="file" webkitdirectory multiple hidden onchange="queueUpload(this.files)">
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
