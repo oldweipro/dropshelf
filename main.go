@@ -25,20 +25,22 @@ import (
 var staticFiles embed.FS
 
 const (
-	defaultListenAddr                 = ":8000"
-	defaultStorageDir                 = "./files"
-	defaultRemoteDownloadTimeoutMins  = 60
-	uploadBufferSize                  = 2 << 20
-	configFileName                    = "config.json"
+	defaultListenAddr                = ":8000"
+	defaultStorageDir                = "./files"
+	defaultRemoteDownloadTimeoutMins = 60
+	uploadBufferSize                 = 2 << 20
+	configFileName                   = "config.json"
 )
+
+var version = "v1.0.0"
 
 // FileInfo 文件信息结构
 type FileInfo struct {
-	Name string    `json:"name"`
-	Size int64     `json:"size"`
-	Time time.Time `json:"time"`
-	IsDir bool     `json:"isDir"`
-	Path string    `json:"path"`
+	Name  string    `json:"name"`
+	Size  int64     `json:"size"`
+	Time  time.Time `json:"time"`
+	IsDir bool      `json:"isDir"`
+	Path  string    `json:"path"`
 }
 
 // Response 通用响应结构
@@ -66,6 +68,7 @@ type ServerInfo struct {
 	URLs                []string `json:"urls"`
 	BaseDir             string   `json:"baseDir"`
 	ConfigPath          string   `json:"configPath,omitempty"`
+	Version             string   `json:"version"`
 	RemoteDownloadAlive bool     `json:"remoteDownloadAlive"`
 }
 
@@ -169,6 +172,7 @@ func main() {
 	mux.HandleFunc("/", handleIndex)
 
 	fmt.Println("文件管理服务器启动...")
+	fmt.Println("当前版本:", version)
 	fmt.Println("文件存储目录:", baseDir)
 	if cfg.ConfigPath != "" {
 		fmt.Println("配置文件:", cfg.ConfigPath)
@@ -223,6 +227,7 @@ func handleServerInfo(w http.ResponseWriter, r *http.Request) {
 			URLs:                accessURLs,
 			BaseDir:             baseDir,
 			ConfigPath:          runtimeConfig.ConfigPath,
+			Version:             version,
 			RemoteDownloadAlive: true,
 		},
 	})

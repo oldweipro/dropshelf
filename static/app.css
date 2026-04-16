@@ -79,6 +79,13 @@ button {
     line-height: 1.1;
 }
 
+.hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
 .hero-copy p {
     margin: 0;
     color: hsl(var(--muted-foreground));
@@ -92,6 +99,20 @@ button {
     letter-spacing: 0.16em;
     color: hsl(var(--muted-foreground));
     font-weight: 600;
+}
+
+.hero-version {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: hsl(var(--secondary));
+    color: hsl(var(--secondary-foreground));
+    border: 1px solid hsl(var(--border));
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
 }
 
 .hero-actions,

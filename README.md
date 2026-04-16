@@ -119,6 +119,42 @@ http://192.168.1.20:8000
 
 前端资源通过 Go `embed` 打包，不依赖 Node.js 或额外构建流程。
 
+## GitHub 自动发布
+
+仓库已经预置了基于 `GitHub Actions + GoReleaser` 的自动发布配置：
+
+- 工作流文件：`.github/workflows/release.yml`
+- 发布配置：`.goreleaser.yaml`
+
+触发方式是推送形如 `v*` 的 Git tag，例如 `v1.0.0`。
+
+### 发布步骤
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+推送后，GitHub Actions 会自动：
+
+- 按 `go.mod` 中声明的 Go 版本构建项目
+- 先执行 `go test ./...`
+- 为 `linux`、`windows`、`darwin` 的 `amd64/arm64` 生成发布包
+- 自动创建 GitHub Release 并上传产物
+- 额外上传校验文件 `checksums.txt`
+
+发布包内会附带：
+
+- 可执行文件
+- `README.md`
+- `config.example.json`
+
+### 说明
+
+- 标签建议统一使用 `v` 前缀，例如 `v0.1.0`
+- Windows 平台产物会打成 `.zip`，其他平台默认是 `.tar.gz`
+- 如果只是想本地预览打包结果，可以安装 `goreleaser` 后运行 `goreleaser release --snapshot --clean`
+
 ## 后续可扩展方向
 
 - 拖拽上传

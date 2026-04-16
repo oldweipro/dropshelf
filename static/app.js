@@ -291,9 +291,11 @@ async function loadServerInfo() {
 }
 
 function renderServerInfo(info) {
+    document.getElementById('heroVersion').textContent = info.version || 'v1.0.0';
     document.getElementById('listenAddrValue').textContent = info.listen || '-';
     document.getElementById('baseDirValue').textContent = info.baseDir || '-';
     document.getElementById('configPathValue').textContent = info.configPath || '未找到，使用默认配置';
+    document.getElementById('appVersionValue').textContent = info.version || 'v1.0.0';
 
     const serverLinks = document.getElementById('serverLinks');
     const urls = Array.isArray(info.urls) ? info.urls : [];
